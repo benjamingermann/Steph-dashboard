@@ -583,6 +583,8 @@ const FAB_URL='https://optipwxxesqewjytpqku.supabase.co';
 const FAB_KEY='sb_publishable_bd0yzW8XGkJgyEFGw4308Q_mwCzalNA';
 let FABSB=null;try{if(window.supabase)FABSB=window.supabase.createClient(FAB_URL,FAB_KEY);}catch(e){console.error('Supabase init:',e);}
 let FAB={estado:null,registros:[],timers:[],loaded:false,loading:null,err:null,at:0};
+// Supabase devuelve como máximo 1000 filas por consulta: se trae todo en páginas.
+async function fabAllRegistros(){const PAGE=1000;let all=[],from=0;while(true){const{data,error}=await FABSB.from('registros').select('*').order('id',{ascending:true}).range(from,from+PAGE-1);if(error)return{data:null,error};all=all.concat(data||[]);if(!data||data.length<PAGE)break;from+=PAGE;}return{data:all,error:null};}
 function fabLoad(force){
   if(!FABSB){FAB.err='No se pudo cargar el cliente de Supabase';return Promise.resolve(FAB);}
   if(FAB.loading)return FAB.loading;
@@ -590,7 +592,7 @@ function fabLoad(force){
   FAB.loading=Promise.all([
     FABSB.from('estado').select('data').eq('id',1).maybeSingle(),
     FABSB.from('timers').select('*'),
-    FABSB.from('registros').select('*').order('id',{ascending:true})
+    fabAllRegistros()
   ]).then(([e,t,r])=>{
     if(e.error||t.error||r.error)throw(e.error||t.error||r.error);
     FAB.estado=e.data?e.data.data:null;FAB.timers=t.data||[];FAB.registros=r.data||[];
