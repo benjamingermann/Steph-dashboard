@@ -512,7 +512,7 @@ tr:hover td{background:var(--bg2)}
         <div class="fst">Registrar costo</div>
         <div id="fac-drop" class="fac-drop" onclick="document.getElementById('fac-file').click()">
           <input type="file" id="fac-file" accept="image/*,application/pdf,.pdf" multiple style="display:none" onclick="event.stopPropagation()" onchange="facAgregar(this.files);this.value='';">
-          <div id="fac-drop-txt"><i class="ti ti-file-upload" aria-hidden="true"></i> Arrastrá una o varias facturas (PDF o foto) para cargar los datos solos · o hacé clic para elegir</div>
+          <div id="fac-drop-txt"><i class="ti ti-file-upload" aria-hidden="true"></i> Arrastrá una o varias facturas (PDF o foto) o hacé clic para elegir<br><span style="font-size:10px;color:var(--t3)">Se leen en esta compu por el QR de ARCA: el archivo no se manda a ningún lado</span></div>
         </div>
         <div class="fg fg3" style="margin-bottom:8px"><div><label>Fecha</label><input type="date" id="c-f"></div><div><label>Descripción</label><input id="c-d" placeholder="Concepto"></div><div><label>Categoría</label><select id="c-cat"><option value="materiales">Materiales</option><option value="mano_obra">Mano de obra</option><option value="equipos">Equipos</option><option value="subcontratos">Subcontratos</option><option value="otros">Otros</option></select></div></div>
         <div class="fg fg3" style="margin-bottom:8px"><div><label>Moneda</label><select id="c-mon" onchange="cMonUI('c')"><option value="ARS">ARS</option><option value="USD">USD</option></select></div><div><label id="c-ml">Monto ($)</label><input type="number" id="c-m" placeholder="0" oninput="cMonUI('c')"></div><div id="c-cotw" style="visibility:hidden"><label>Cotización (ARS/USD)</label><input type="number" id="c-cot" placeholder="0" oninput="cMonUI('c')"><div id="c-eq" style="font-size:10px;color:var(--t3);margin-top:3px"></div></div></div>
@@ -1070,7 +1070,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.class
 
 /* ===== LECTOR DE FACTURAS (arrastrar facturas → carga los datos en el formulario) ===== */
 const FAC_MAX=3*1024*1024; // Vercel acepta hasta 4,5 MB por pedido y en base64 el archivo crece un tercio
-const FAC_TXT='<i class="ti ti-file-upload" aria-hidden="true"></i> Arrastrá una o varias facturas (PDF o foto) para cargar los datos solos · o hacé clic para elegir';
+const FAC_TXT='<i class="ti ti-file-upload" aria-hidden="true"></i> Arrastrá una o varias facturas (PDF o foto) o hacé clic para elegir<br><span style="font-size:10px;color:var(--t3)">Se leen en esta compu por el QR de ARCA: el archivo no se manda a ningún lado</span>';
 let facCola=[],facTimer=null,facOcupado=false,facAlt=null;
 function facSetup(){
   const d=document.getElementById('fac-drop');if(!d||d._init)return;d._init=true;
@@ -1095,33 +1095,96 @@ function facListo(k){
   if(a.neto&&Math.abs(a.neto-a.total)>=1)h+=`<br>Monto: <strong>${k==='neto'?'neto '+m(a.neto):'total con impuestos '+m(a.total)}</strong> · <a href="#" style="color:var(--gold);text-decoration:underline" onclick="event.preventDefault();event.stopPropagation();facUsar('${k==='neto'?'total':'neto'}')">usar ${k==='neto'?'total '+m(a.total):'neto sin IVA '+m(a.neto)}</a>`;
   if(a.dup)h+=`<br><span style="color:var(--err2)">⚠ Parece ya cargada: ${esc(a.dup.c.desc)} (${esc(a.dup.c.fecha)}) en ${esc(a.dup.p.cliente)}</span>`;
   if(a.nc)h+='<br><span style="color:var(--err2)">⚠ Es una nota de crédito: resta, no suma. Cargá el monto en negativo.</span>';
-  if(a.usd)h+='<br><span style="color:var(--warn2)">⚠ Está en dólares: completá la cotización.</span>';
+  if(a.usd)h+=document.getElementById('c-cot').value?'<br>Está en dólares: puse la cotización que trae la factura.':'<br><span style="color:var(--warn2)">⚠ Está en dólares: completá la cotización.</span>';
+  if(a.otra)h+=`<br><span style="color:var(--err2)">⚠ Está en otra moneda (${esc(a.otra)}): pasá el monto a pesos.</span>`;
+  if(!document.getElementById('c-d').value)h+='<br><span style="color:var(--warn2)">Falta la descripción: escribí qué se compró. La próxima de este proveedor ya viene completa.</span>';
+  h+=`<br><span style="font-size:10px;color:var(--t3)">${a.ia?'Leída con Gemini (se envió a Google)':'Leída en esta compu por el QR de ARCA'}</span>`;
   if(q)h+=`<br>Queda${q>1?'n':''} ${q} factura${q>1?'s':''} en espera: se lee${q>1?'n':''} al registrar esta.`;
   _facMsg(h);
 }
-async function leerFactura(file){
-  const d=document.getElementById('fac-drop'),v=id=>document.getElementById(id);facOcupado=true;facAlt=null;
-  const falla=t=>_facMsg('⚠ '+esc(file.name||'Factura')+': '+esc(t)+(facCola.length?` <a href="#" style="color:var(--gold);text-decoration:underline" onclick="event.preventDefault();event.stopPropagation();facSiguiente()">Seguir con la próxima (${facCola.length})</a>`:''),facCola.length?0:12000);
+// ---- Lectura local: el QR de ARCA (ex AFIP) se lee en este navegador; el archivo no se manda a ningún lado ----
+let _zx=null,_pdf=null;
+function facZxing(){return _zx||(_zx=new Promise((ok,mal)=>{const s=document.createElement('script');s.src='/lib/zxing.js';s.onload=()=>{ZXingWASM.prepareZXingModule({overrides:{locateFile:()=>'/lib/zxing_reader.wasm'}});ok(ZXingWASM);};s.onerror=()=>{_zx=null;mal(new Error('no se pudo cargar el lector de QR'));};document.head.appendChild(s);}));}
+async function facPdf(){if(!_pdf){_pdf=await import('/lib/pdf.min.mjs');_pdf.GlobalWorkerOptions.workerSrc='/lib/pdf.worker.min.mjs';}return _pdf;}
+// Datos del QR según la especificación de ARCA: https://www.arca.gob.ar/fe/qr/?p=<JSON en base64>
+function facQrArca(t){
+  const m=/(?:afip|arca)\.gob\.ar\/.*?[?&]p=([^&#]+)/i.exec(t||'');if(!m)return null;
   try{
-    d&&d.classList.add('busy');_facMsg('<i class="ti ti-loader spin" aria-hidden="true"></i> Leyendo '+esc(file.name||'la factura')+'…');
-    let blob=file,mime=file.type||(/\.pdf$/i.test(file.name)?'application/pdf':'');
+    let b=m[1];try{b=decodeURIComponent(b);}catch(e){}
+    b=b.replace(/ /g,'+').replace(/-/g,'+').replace(/_/g,'/').replace(/[^A-Za-z0-9+/]/g,'');
+    const j=JSON.parse(atob(b)),total=Number(j.importe),fecha=String(j.fecha||'').slice(0,10);
+    if(!(total>0)||!/^\d{4}-\d{2}-\d{2}$/.test(fecha)||!/^\d{11}$/.test(String(j.cuit)))return null;
+    return{cuit:String(j.cuit),fecha,total,numero:String(j.ptoVta||0).padStart(4,'0')+'-'+String(j.nroCmp||0).padStart(8,'0'),moneda:({PES:'ARS',DOL:'USD'})[String(j.moneda).toUpperCase()]||String(j.moneda),cotiz:Number(j.ctz)||0,nc:[3,8,13,21,53,110,112,113,114,203,208,213].includes(Number(j.tipoCmp))};
+  }catch(e){return null;}
+}
+async function facBuscarQr(cv){const z=await facZxing(),d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height);for(const r of await z.readBarcodes(d,{formats:['QRCode'],tryHarder:true,maxNumberOfSymbols:8})){const q=facQrArca(r.text);if(q)return q;}return null;}
+const facLienzo=(w,h)=>{const c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);return c;};
+async function facLeerLocal(file,esPdf){
+  if(!esPdf){
+    const im=await createImageBitmap(file);let q=null;
+    for(const lado of[Math.min(4000,Math.max(im.width,im.height)),2400,1600]){const k=lado/Math.max(im.width,im.height),c=facLienzo(im.width*k,im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);q=await facBuscarQr(c);if(q)break;}
+    im.close();return{qr:q,texto:''};
+  }
+  const doc=await(await facPdf()).getDocument({data:await file.arrayBuffer(),isEvalSupported:false}).promise;let qr=null,texto='';
+  try{
+    for(let i=1;i<=Math.min(doc.numPages,6);i++){
+      const pg=await doc.getPage(i);texto+=(await pg.getTextContent()).items.map(x=>x.str).join(' ')+'\n';
+      for(const ancho of[1800,3000]){if(qr)break;const v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:ancho/v0.width}),c=facLienzo(v.width,v.height);await pg.render({canvasContext:c.getContext('2d'),viewport:v}).promise;qr=await facBuscarQr(c);}
+      if(qr)break;
+    }
+  }finally{doc.destroy();}
+  return{qr,texto};
+}
+const _numAR=t=>{t=String(t||'').replace(/[^\d.,]/g,'');const c=t.lastIndexOf(','),p=t.lastIndexOf('.');return Number(c>p?t.replace(/\./g,'').replace(',','.'):(/\.\d{3}$/.test(t)?t.replace(/\./g,''):t.replace(/,/g,'')))||0;};
+// Nombre del proveedor y neto, si el PDF trae texto (si no se reconocen, quedan vacíos)
+function facDelTexto(t){t=String(t||'').replace(/\s+/g,' ');const n=/(?<!\/ ?)Raz[oó]n Social:\s*(.{3,60}?)\s*(?=Fecha|Domicilio|CUIT|Condici[oó]n|Punto|Comp|Ingresos|Raz[oó]n|Apellido|$)/i.exec(t),g=/Neto Gravado:?\s*(?:U?S?\$|USD)?\s*([\d.,]+)/i.exec(t);const nom=n?n[1].trim():'';return{nombre:/steph/i.test(nom)?'':nom.toUpperCase(),neto:g?_numAR(g[1]):0};}
+const _cuitF=c=>c.slice(0,2)+'-'+c.slice(2,10)+'-'+c.slice(10);
+// Recuerda nombre, descripción y categoría de cada proveedor por CUIT, para la próxima factura
+function facRegistrado(){
+  const a=facAlt,c=((P()||{}).costos||[]).at(-1);
+  if(a&&a.cuit&&c&&a.numero&&String(c.notas||'').startsWith('FAC '+a.numero)){const n=String(c.notas).slice(4+a.numero.length).replace(/^\s*-\s*/,'').trim();DB.proveedores=DB.proveedores||{};const v={n:/^CUIT /.test(n)?'':n,d:c.desc,c:c.cat};if(!igual(DB.proveedores[a.cuit],v)){DB.proveedores[a.cuit]=v;ss();}}
+  facSiguiente();
+}
+function facLlenar(x){
+  const v=id=>document.getElementById(id),total=Math.round(x.total*100)/100,neto=Math.round((Number(x.neto)||0)*100)/100;
+  facAlt={total,neto:neto>0&&neto<=total?neto:0,usd:x.moneda==='USD',nc:!!x.nc,cuit:x.cuit||'',numero:x.numero||'',ia:!!x.ia,otra:['ARS','USD'].includes(x.moneda)?'':x.moneda};facAlt.dup=facDuplicada(x.numero,total);
+  v('c-f').value=/^20\d\d-\d\d-\d\d$/.test(x.fecha||'')?x.fecha:'';
+  v('c-d').value=String(x.descripcion||'').slice(0,60);
+  if(CL[x.categoria])v('c-cat').value=x.categoria;
+  v('c-mon').value=facAlt.usd?'USD':'ARS';v('c-cot').value=facAlt.usd&&x.cotiz>1?x.cotiz:'';v('c-m').value=total;
+  v('c-n').value=[x.numero?'FAC '+x.numero:'',x.proveedor||(x.cuit?'CUIT '+_cuitF(x.cuit):'')].filter(Boolean).join(' - ');
+  cMonUI('c');facListo('total');if(!x.descripcion)v('c-d').focus();
+}
+let facPend=null; // factura sin QR, a la espera de que la persona decida si la manda a Gemini
+const _facLnk=(f,t)=>`<a href="#" style="color:var(--gold);text-decoration:underline" onclick="event.preventDefault();event.stopPropagation();${f}">${t}</a>`;
+const _facProx=()=>facCola.length?' · '+_facLnk('facSiguiente()',`seguir con la próxima (${facCola.length})`):'';
+function facFalla(file,t){_facMsg('⚠ '+esc(file.name||'Factura')+': '+esc(t)+_facProx(),facCola.length?0:12000);}
+async function leerFactura(file){
+  const d=document.getElementById('fac-drop'),esPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name||'');facOcupado=true;facAlt=null;facPend=null;
+  try{
+    if(!esPdf&&!(file.type||'').startsWith('image/')){facFalla(file,'solo se pueden leer PDF o fotos.');return;}
+    d&&d.classList.add('busy');_facMsg('<i class="ti ti-loader spin" aria-hidden="true"></i> Buscando el QR de '+esc(file.name||'la factura')+'…');
+    let r={qr:null,texto:''};try{r=await facLeerLocal(file,esPdf);}catch(e){console.warn('Lectura local:',e);}
+    if(r.qr){const t=facDelTexto(r.texto),m=(DB.proveedores||{})[r.qr.cuit]||{};facLlenar({...r.qr,neto:t.neto,proveedor:m.n||t.nombre,descripcion:m.d,categoria:m.c});return;}
+    facPend=file;
+    _facMsg(`No encontré el QR de ARCA en <strong>${esc(file.name||'la factura')}</strong>. No se mandó a ningún lado.<br>Probá con una foto más cerca del QR, cargala a mano o ${_facLnk('leerConIA()','leerla con Gemini (se envía a Google)')}${_facProx()}`);
+  }finally{d&&d.classList.remove('busy');facOcupado=false;}
+}
+// Solo se usa si la persona lo pide: manda el archivo a Google
+async function leerConIA(){
+  const file=facPend,d=document.getElementById('fac-drop');if(!file||facOcupado)return;facOcupado=true;facPend=null;
+  const falla=t=>facFalla(file,t);
+  try{
+    d&&d.classList.add('busy');_facMsg('<i class="ti ti-loader spin" aria-hidden="true"></i> Leyendo '+esc(file.name||'la factura')+' con Gemini…');
+    let blob=file,mime=file.type||'application/pdf';
     if(mime.startsWith('image/')){const r=await _downscale(file);blob=r.blob;mime=r.mime;}
-    else if(mime!=='application/pdf'){falla('solo se pueden leer PDF o fotos.');return;}
     if(blob.size>FAC_MAX){falla('pesa más de 3 MB. Probá con una foto o un PDF más liviano.');return;}
     const user=AUTH.currentUser;if(!user){falla('se cerró tu sesión. Volvé a entrar.');return;}
     const resp=await fetch('/api/leer-factura',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+await user.getIdToken()},body:JSON.stringify({mimeType:mime,data:await _toBase64(blob)})});
     let j={};try{j=JSON.parse(await resp.text());}catch(e){}
     if(!resp.ok){falla((j.error||'el lector no respondió (error '+resp.status+')')+' Podés cargarla a mano.');return;}
-    const total=Math.round(Number(j.total)*100)/100;
-    if(!(total>0)){falla('no encontré el importe. Cargala a mano.');return;}
-    const neto=Math.round(Number(j.neto)*100)/100;
-    facAlt={total,neto:neto>0&&neto<=total?neto:0,usd:j.moneda==='USD',nc:j.tipo==='nota_credito'};facAlt.dup=facDuplicada(j.numero,total);
-    v('c-f').value=/^20\d\d-\d\d-\d\d$/.test(j.fecha||'')?j.fecha:'';
-    v('c-d').value=String(j.descripcion||j.proveedor||'').slice(0,60);
-    if(CL[j.categoria])v('c-cat').value=j.categoria;
-    v('c-mon').value=facAlt.usd?'USD':'ARS';v('c-cot').value='';v('c-m').value=total;
-    v('c-n').value=[j.numero?'FAC '+j.numero:'',j.proveedor].filter(Boolean).join(' - ');
-    cMonUI('c');facListo('total');
+    if(!(Number(j.total)>0)){falla('no encontré el importe. Cargala a mano.');return;}
+    facLlenar({...j,total:Number(j.total),nc:j.tipo==='nota_credito',descripcion:j.descripcion||j.proveedor,ia:true});
   }catch(e){falla((e.message||String(e))+'. Podés cargarla a mano.');}
   finally{d&&d.classList.remove('busy');facOcupado=false;}
 }
@@ -1132,7 +1195,7 @@ function rRent(){const pv=pV(),totC=tTot(),mg=pv-totC,mgPct=pv>0?mg/pv*100:0,mkP
 const fUSD=v=>'US$ '+(Number(v)||0).toLocaleString('es-AR',{maximumFractionDigits:2});
 function cMonUI(px){const u=document.getElementById(px+'-mon').value==='USD';const w=document.getElementById(px+'-cotw');if(px==='cd')w.style.display=u?'grid':'none';else w.style.visibility=u?'visible':'hidden';document.getElementById(px+'-ml').textContent=u?'Monto (US$)':'Monto ($)';const m=Number(document.getElementById(px+'-m').value)||0,ct=Number(document.getElementById(px+'-cot').value)||0;const ars=u?m*ct:m;document.getElementById(px+'-eq').textContent=u?(ct>0?'≈ '+f$(ars):'Falta cotización'):'';if(px==='cd')document.getElementById('cd-amount').textContent=u?fUSD(m)+(ct>0?' · '+f$(ars):''):f$(m);}
 function cReadMon(px){const moneda=document.getElementById(px+'-mon').value,m=Number(document.getElementById(px+'-m').value)||0,cot=Number(document.getElementById(px+'-cot').value)||0;if(moneda==='USD'&&cot<=0){alert('Ingresá la cotización del dólar.');return null;}return moneda==='USD'?{moneda:'USD',montoUSD:m,cotiz:cot,monto:Math.round(m*cot*100)/100}:{moneda:'ARS',montoUSD:0,cotiz:0,monto:m};}
-function addC(){const p=P();if(!p)return;const f=document.getElementById('c-f').value,d=document.getElementById('c-d').value,m=document.getElementById('c-m').value;if(!f||!d||!m){alert('Completá fecha, descripción y monto.');return;}const mon=cReadMon('c');if(!mon)return;p.costos=p.costos||[];p.costos.push({id:uid(),fecha:f,desc:d,cat:document.getElementById('c-cat').value,...mon,resp:document.getElementById('c-r').value,notas:document.getElementById('c-n').value});ss();rC();['c-d','c-m','c-r','c-n'].forEach(id=>document.getElementById(id).value='');cMonUI('c');facSiguiente();}
+function addC(){const p=P();if(!p)return;const f=document.getElementById('c-f').value,d=document.getElementById('c-d').value,m=document.getElementById('c-m').value;if(!f||!d||!m){alert('Completá fecha, descripción y monto.');return;}const mon=cReadMon('c');if(!mon)return;p.costos=p.costos||[];p.costos.push({id:uid(),fecha:f,desc:d,cat:document.getElementById('c-cat').value,...mon,resp:document.getElementById('c-r').value,notas:document.getElementById('c-n').value});ss();rC();['c-d','c-m','c-r','c-n'].forEach(id=>document.getElementById(id).value='');cMonUI('c');facRegistrado();}
 function rC(){const p=P();if(!p)return;const fil=document.getElementById('c-fil').value;const data=fil?(p.costos||[]).filter(c=>c.cat===fil):(p.costos||[]);const b=document.getElementById('c-body');if(!data.length){b.innerHTML=empty();document.getElementById('c-tot').textContent='$0';document.getElementById('c-cats').innerHTML='';drawCCH();return;}b.innerHTML=data.slice().sort((a,b)=>b.fecha>a.fecha?1:-1).map(c=>`<tr class="crow" onclick="showCostDetail('${c.id}')" title="Ver detalle"><td style="color:var(--t2)">${c.fecha||'—'}</td><td class="desc">${esc(c.desc)}${c.notas?`<br><span style="font-size:10px;color:var(--t3)">${esc(c.notas)}</span>`:''}</td><td><span class="tg ${CT[c.cat]||'tg-a'}">${CL[c.cat]||esc(c.cat)}</span></td><td style="font-weight:500">${f$(c.monto)}${c.moneda==='USD'?`<br><span style="font-size:10px;color:var(--t3);font-weight:400">${fUSD(c.montoUSD)} @ ${(Number(c.cotiz)||0).toLocaleString('es-AR')}</span>`:''}</td><td style="color:var(--t2)">${esc(c.resp)||'—'}</td><td>${db(`event.stopPropagation();delC('${c.id}')`)}</td></tr>`).join('');document.getElementById('c-tot').textContent=f$(data.reduce((s,c)=>s+Number(c.monto),0));const bc={};data.forEach(c=>{bc[c.cat]=(bc[c.cat]||0)+Number(c.monto);});document.getElementById('c-cats').innerHTML=Object.entries(bc).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--t2)"><span class="tg ${CT[k]||'tg-a'}" style="font-size:9px">${CL[k]||k}</span>${f$(v)}</span>`).join('');drawCCH();}
 let CCH={};
 function drawCCH(){const p=P();if(!p||!window.Chart)return;Object.values(CCH).forEach(c=>{try{c.destroy();}catch(e){}});CCH={};const gc='rgba(255,255,255,0.07)',tc='#9a9a9a',cs=p.costos||[];const CCOL={materiales:'#5a8ab8',mano_obra:'#5aad7a',equipos:'#8878cc',subcontratos:'#c87844',otros:'#c8883a'};const c1=document.getElementById('cch1'),c2=document.getElementById('cch2');if(c1){const by={};cs.forEach(c=>{by[c.cat]=(by[c.cat]||0)+Number(c.monto);});const nz=Object.entries(by).filter(([,v])=>v>0);document.getElementById('cdl').innerHTML=nz.map(([k,v])=>`<div class="dli"><div class="dld" style="background:${CCOL[k]||'#888'}"></div>${CL[k]||k} <strong style="color:var(--t1);margin-left:2px">${f$(v)}</strong></div>`).join('');CCH.c1=new Chart(c1.getContext('2d'),{type:'doughnut',data:{labels:nz.map(([k])=>CL[k]||k),datasets:[{data:nz.map(([,v])=>v),backgroundColor:nz.map(([k])=>CCOL[k]||'#888'),borderWidth:0,hoverOffset:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ttMoney}}}}});}if(c2){const by={};cs.forEach(c=>{const m=(c.fecha||'').slice(0,7)||'Sin fecha';by[m]=(by[m]||0)+Number(c.monto);});const ms=Object.keys(by).sort();CCH.c2=new Chart(c2.getContext('2d'),{type:'bar',data:{labels:ms.length?ms.map(fMonth):[''],datasets:[{data:ms.map(m=>Math.round(by[m])),backgroundColor:'#3a6a9a',borderRadius:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ttMoney}}},scales:{y:{beginAtZero:true,ticks:{color:tc,font:{size:10},callback:v=>fK(v)},grid:{color:gc}},x:{ticks:{color:tc,font:{size:10}},grid:{display:false}}}}});}}
