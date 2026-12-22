@@ -171,6 +171,48 @@ tr.crow:hover td{background:var(--bg3)}
 .cdmodal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.66);z-index:9990;align-items:center;justify-content:center;padding:16px}
 .cdcard{background:var(--bg1);border:1px solid var(--brd2);border-radius:10px;padding:22px;width:100%;max-width:460px;max-height:92vh;overflow:auto;box-shadow:0 24px 70px rgba(0,0,0,0.6)}
 .cd-amount{font-size:30px;font-weight:600;color:var(--t1);letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.fac-drop{border:1.5px dashed var(--brd3);border-radius:8px;padding:11px 12px;margin-bottom:10px;text-align:center;font-size:11px;color:var(--t2);cursor:pointer;transition:border-color .15s ease,background .15s ease,color .15s ease}
+.fac-drop:hover{border-color:var(--gold2);color:var(--t1)}
+.fac-drop.over{border-color:var(--gold);background:rgba(200,160,60,0.07);color:var(--t1)}
+.fac-drop.busy{border-color:var(--blue);color:var(--t1)}
+.fac-drop .ti{font-size:14px;vertical-align:middle;margin-right:5px}
+@keyframes facspin{to{transform:rotate(360deg)}}
+.fac-drop .spin{display:inline-block;animation:facspin .8s linear infinite}
+/* ===== REPORTE ANUAL (documento imprimible) ===== */
+.rep-modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9995;overflow:auto;padding:24px 16px}
+.rep-bar{max-width:820px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.rep-doc{max-width:820px;margin:0 auto;background:#fff;color:#1a1a1a;padding:40px 44px;border-radius:4px;box-shadow:0 24px 70px rgba(0,0,0,0.5);font-size:12px;line-height:1.5}
+.rep-doc *{font-variant-numeric:tabular-nums}
+.rep-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #1a1a1a;padding-bottom:16px;margin-bottom:22px}
+.rep-title{font-size:23px;font-weight:700;color:#111;letter-spacing:-0.3px;margin:0}
+.rep-sub{font-size:12px;color:#666;margin-top:3px}
+.rep-logo{font-size:15px;font-weight:700;letter-spacing:1px;color:#111;text-align:right}
+.rep-logo span{display:block;font-size:9.5px;font-weight:500;letter-spacing:0.5px;color:#888;text-transform:uppercase;margin-top:3px}
+.rep-sect{font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#1a1a1a;margin:26px 0 10px;padding-bottom:5px;border-bottom:1px solid #ddd}
+.rep-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:6px}
+.rep-kpi{border:1px solid #e3e3e3;border-radius:5px;padding:11px 12px;background:#fafafa}
+.rep-kpi .kl{font-size:9px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#888;margin-bottom:5px}
+.rep-kpi .kv{font-size:18px;font-weight:700;color:#111;letter-spacing:-0.4px}
+.rep-kpi .ks{font-size:10px;color:#777;margin-top:2px}
+table.rep-tbl{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px}
+table.rep-tbl th{text-align:left;font-size:9px;font-weight:700;letter-spacing:0.07em;text-transform:uppercase;color:#777;padding:7px 8px;border-bottom:1.5px solid #ccc;white-space:nowrap}
+table.rep-tbl td{padding:7px 8px;border-bottom:1px solid #eee;color:#222;white-space:nowrap}
+table.rep-tbl td.r,table.rep-tbl th.r{text-align:right}
+table.rep-tbl td.name{white-space:normal;font-weight:600;color:#111}
+table.rep-tbl tr.tot td{border-top:1.5px solid #1a1a1a;border-bottom:none;font-weight:700;color:#111;padding-top:9px}
+.rep-pos{color:#1b7a43}.rep-neg{color:#c0392b}
+.rep-foot{margin-top:30px;padding-top:12px;border-top:1px solid #ddd;font-size:9.5px;color:#999;display:flex;justify-content:space-between}
+@media print{
+  body{background:#fff!important}
+  body *{visibility:hidden!important}
+  .rep-modal,.rep-modal *{visibility:visible!important}
+  .rep-modal{display:block!important;position:absolute;inset:0;background:#fff;padding:0;overflow:visible}
+  .rep-bar{display:none!important}
+  .rep-doc{box-shadow:none;max-width:none;width:100%;margin:0;padding:0;border-radius:0}
+  .rep-sect,.rep-kpi{break-inside:avoid}
+  table.rep-tbl tr{break-inside:avoid}
+  @page{margin:14mm}
+}
 th{text-align:left;font-size:9px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--t3);padding:9px 10px;border-bottom:1px solid var(--brd)}
 td{padding:10px 10px;border-bottom:1px solid var(--brd);color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 tr:last-child td{border-bottom:none}
@@ -419,7 +461,10 @@ tr:hover td{background:var(--bg2)}
       <div id="view-anual" style="display:none">
         <div class="anual-header">
           <div style="font-size:11px;font-weight:500;color:var(--t1);letter-spacing:0.04em">Resumen anual · Steph Innovations</div>
-          <div style="font-size:10px;color:var(--t2);letter-spacing:0.06em">Jun 2026 — Dic 2026</div>
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="font-size:10px;color:var(--t2);letter-spacing:0.06em">Jun 2026 — Dic 2026</div>
+            <button class="btn btn-g btn-sm" onclick="openReporteAnual()"><i class="ti ti-file-text" aria-hidden="true"></i>Reporte anual</button>
+          </div>
         </div>
         <div class="anual-mg" id="a-mg"></div>
         <div class="g2" style="margin-bottom:8px">
@@ -454,13 +499,18 @@ tr:hover td{background:var(--bg2)}
     <div id="page-costos" class="page">
       <div class="fs">
         <div class="fst">Registrar costo</div>
-        <div class="fg fg3" style="margin-bottom:8px"><div><label>Fecha</label><input type="date" id="c-f"></div><div><label>Descripción</label><input id="c-d" placeholder="Concepto"></div><div><label>Monto ($)</label><input type="number" id="c-m" placeholder="0"></div></div>
-        <div class="fg fg3" style="margin-bottom:10px"><div><label>Categoría</label><select id="c-cat"><option value="materiales">Materiales</option><option value="mano_obra">Mano de obra</option><option value="equipos">Equipos</option><option value="subcontratos">Subcontratos</option><option value="otros">Otros</option></select></div><div><label>Responsable</label><input id="c-r" placeholder="Nombre"></div><div><label>Notas</label><input id="c-n" placeholder="Opcional"></div></div>
+        <div id="fac-drop" class="fac-drop" onclick="document.getElementById('fac-file').click()">
+          <input type="file" id="fac-file" accept="image/*,application/pdf,.pdf" style="display:none" onchange="if(this.files&&this.files[0]){leerFactura(this.files[0]);this.value='';}">
+          <div id="fac-drop-txt"><i class="ti ti-file-upload" aria-hidden="true"></i> Arrastrá la factura (PDF o foto) para cargar los datos solos · o hacé clic para elegir</div>
+        </div>
+        <div class="fg fg3" style="margin-bottom:8px"><div><label>Fecha</label><input type="date" id="c-f"></div><div><label>Descripción</label><input id="c-d" placeholder="Concepto"></div><div><label>Categoría</label><select id="c-cat"><option value="materiales">Materiales</option><option value="mano_obra">Mano de obra</option><option value="equipos">Equipos</option><option value="subcontratos">Subcontratos</option><option value="otros">Otros</option></select></div></div>
+        <div class="fg fg3" style="margin-bottom:8px"><div><label>Moneda</label><select id="c-mon" onchange="cMonUI('c')"><option value="ARS">ARS</option><option value="USD">USD</option></select></div><div><label id="c-ml">Monto ($)</label><input type="number" id="c-m" placeholder="0" oninput="cMonUI('c')"></div><div id="c-cotw" style="visibility:hidden"><label>Cotización (ARS/USD)</label><input type="number" id="c-cot" placeholder="0" oninput="cMonUI('c')"><div id="c-eq" style="font-size:10px;color:var(--t3);margin-top:3px"></div></div></div>
+        <div class="fg fg2" style="margin-bottom:10px"><div><label>Responsable</label><input id="c-r" placeholder="Nombre"></div><div><label>Notas</label><input id="c-n" placeholder="Opcional"></div></div>
         <button class="btn btn-g btn-sm" onclick="addC()"><i class="ti ti-plus" aria-hidden="true"></i>Registrar</button>
       </div>
       <div class="card">
         <div class="ch"><div class="ct-lbl"><div class="cl" style="background:var(--blue2)"></div>Registro de costos</div><select id="c-fil" style="width:130px;font-size:10px" onchange="rC()"><option value="">Todas</option><option value="materiales">Materiales</option><option value="mano_obra">Mano de obra</option><option value="equipos">Equipos</option><option value="subcontratos">Subcontratos</option><option value="otros">Otros</option></select></div>
-        <div style="overflow-x:auto"><table class="mtbl"><colgroup><col style="width:78px"><col><col style="width:82px"><col style="width:72px"><col style="width:82px"><col style="width:34px"></colgroup><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Monto</th><th>Responsable</th><th></th></tr></thead><tbody id="c-body"></tbody></table></div>
+        <div style="overflow-x:auto"><table class="mtbl"><colgroup><col style="width:78px"><col><col style="width:82px"><col style="width:104px"><col style="width:82px"><col style="width:34px"></colgroup><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Monto ARS</th><th>Responsable</th><th></th></tr></thead><tbody id="c-body"></tbody></table></div>
         <div class="tr"><div id="c-cats" style="display:flex;gap:8px;flex-wrap:wrap"></div><strong style="color:var(--t1)" id="c-tot">$0</strong></div>
       </div>
       <div class="g2">
@@ -509,6 +559,18 @@ tr:hover td{background:var(--bg2)}
 </div>
 </div>
 
+<!-- ===== REPORTE ANUAL (documento imprimible) ===== -->
+<div class="rep-modal" id="rep-modal">
+  <div class="rep-bar">
+    <button class="btn btn-sm" onclick="closeReporte()"><i class="ti ti-arrow-left" aria-hidden="true"></i>Volver</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-sm" onclick="exportReporteExcel()"><i class="ti ti-table-export" aria-hidden="true"></i>Excel</button>
+      <button class="btn btn-g btn-sm" onclick="window.print()"><i class="ti ti-printer" aria-hidden="true"></i>Imprimir / Guardar PDF</button>
+    </div>
+  </div>
+  <div class="rep-doc" id="rep-doc"></div>
+</div>
+
 <!-- ===== MODAL DETALLE / EDICIÓN DE COSTO ===== -->
 <div class="cdmodal" id="cd-modal" onclick="if(event.target===this)closeCostDetail()">
   <div class="cdcard">
@@ -525,10 +587,17 @@ tr:hover td{background:var(--bg2)}
     </div>
     <div style="margin-bottom:10px"><label>Descripción</label><input id="cd-d" placeholder="Concepto"></div>
     <div class="fg fg2" style="margin-bottom:10px">
-      <div><label>Monto ($)</label><input type="number" id="cd-m" placeholder="0" oninput="try{document.getElementById('cd-amount').textContent='$'+(Number(this.value)||0).toLocaleString('es-AR')}catch(e){}"></div>
-      <div><label>Responsable</label><input id="cd-r" placeholder="Nombre"></div>
+      <div><label>Moneda</label><select id="cd-mon" onchange="cMonUI('cd')"><option value="ARS">ARS</option><option value="USD">USD</option></select></div>
+      <div><label id="cd-ml">Monto ($)</label><input type="number" id="cd-m" placeholder="0" oninput="cMonUI('cd')"></div>
     </div>
-    <div style="margin-bottom:16px"><label>Notas</label><input id="cd-n" placeholder="Opcional"></div>
+    <div class="fg fg2" id="cd-cotw" style="margin-bottom:10px;display:none">
+      <div><label>Cotización (ARS/USD)</label><input type="number" id="cd-cot" placeholder="0" oninput="cMonUI('cd')"></div>
+      <div><label>Equivale a</label><div id="cd-eq" style="font-size:12px;color:var(--t2);padding-top:8px"></div></div>
+    </div>
+    <div class="fg fg2" style="margin-bottom:16px">
+      <div><label>Responsable</label><input id="cd-r" placeholder="Nombre"></div>
+      <div><label>Notas</label><input id="cd-n" placeholder="Opcional"></div>
+    </div>
     <div style="display:flex;gap:10px;justify-content:space-between">
       <button class="btn btn-sm" style="color:var(--err2);border-color:var(--err)" onclick="delCostDetail()"><i class="ti ti-trash" aria-hidden="true"></i>Borrar</button>
       <div style="display:flex;gap:10px">
@@ -823,18 +892,125 @@ function rF(){const p=P();if(!p)return;const fil=document.getElementById('f-fil'
 
 let VCH={};
 function backupDB(){try{const blob=new Blob([JSON.stringify(DB,null,2)],{type:'application/json'});const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:'backup_dashboard_'+new Date().toISOString().slice(0,10)+'.json'});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}catch(e){alert('No se pudo generar el backup: '+e.message);}}
+
+/* ===== REPORTE ANUAL ===== */
+let REP=null;
+const EST={activo:'Activo',planificado:'Planificado',pausado:'Pausado',finalizado:'Finalizado'};
+function repYear(){const yrs={};DB.projects.forEach(p=>{(p.facturas||[]).forEach(f=>{const y=(f.fecha||'').slice(0,4);if(y)yrs[y]=(yrs[y]||0)+1;});(p.costos||[]).forEach(c=>{const y=(c.fecha||'').slice(0,4);if(y)yrs[y]=(yrs[y]||0)+1;});});const ks=Object.keys(yrs).sort();return ks.length?ks[ks.length-1]:String(new Date().getFullYear());}
+function openReporteAnual(){
+  const Y=repYear();const projs=DB.projects.slice();
+  const rows=projs.map(p=>{const v=pVenta(p),c=pTot(p),m=v-c;return{nombre:p.cliente||'Sin nombre',codigo:p.codigo||'—',estado:p.estado||'activo',venta:v,costo:c,margen:m,mgPct:v>0?m/v*100:0};}).sort((a,b)=>b.venta-a.venta);
+  const tV=rows.reduce((s,r)=>s+r.venta,0),tC=rows.reduce((s,r)=>s+r.costo,0),tMg=tV-tC,mgPct=tV>0?tMg/tV*100:0;
+  const cobrado=projs.reduce((s,p)=>s+fcCob(p),0),facturado=projs.reduce((s,p)=>s+tFc(p),0),pendiente=facturado-cobrado;
+  const MBY={};projs.forEach(p=>{(p.facturas||[]).forEach(f=>{const m=(f.fecha||'').slice(0,7);if(m)(MBY[m]=MBY[m]||{v:0,c:0}).v+=fARS(f);});(p.costos||[]).forEach(c=>{const m=(c.fecha||'').slice(0,7);if(m)(MBY[m]=MBY[m]||{v:0,c:0}).c+=Number(c.monto);});(p.estructura||[]).forEach(e=>{const m=(e.fecha||'').slice(0,7);if(m)(MBY[m]=MBY[m]||{v:0,c:0}).c+=Number(e.monto);});});
+  const MK=Object.keys(MBY).sort();let acc=0;const meses=MK.map(m=>{const o=MBY[m],res=o.v-o.c;acc+=res;return{mes:m,v:o.v,c:o.c,res,acc};});
+  const cat={};projs.forEach(p=>(p.costos||[]).forEach(c=>{cat[c.cat]=(cat[c.cat]||0)+Number(c.monto);}));
+  const estr=projs.reduce((s,p)=>s+(p.estructura||[]).reduce((a,e)=>a+Number(e.monto),0),0);
+  const manoPlanta=projs.reduce((s,p)=>s+fabCost(p),0);
+  const catRows=[...Object.entries(cat).map(([k,v])=>({l:CL[k]||k,v})),{l:'Estructura',v:estr},{l:'Mano de obra planta',v:manoPlanta}].filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  REP={Y,rows,tV,tC,tMg,mgPct,cobrado,facturado,pendiente,meses,catRows};
+  renderReporte();
+  const m=document.getElementById('rep-modal');m.style.display='block';m.scrollTop=0;
+}
+function closeReporte(){document.getElementById('rep-modal').style.display='none';}
+function renderReporte(){
+  if(!REP)return;const R=REP,sg=v=>v>=0?'rep-pos':'rep-neg';
+  const hoy=new Date().toLocaleDateString('es-AR',{day:'2-digit',month:'long',year:'numeric'});
+  const kpi=(l,v,s,cls)=>`<div class="rep-kpi"><div class="kl">${l}</div><div class="kv ${cls||''}">${v}</div><div class="ks">${s||'&nbsp;'}</div></div>`;
+  let h=`<div class="rep-head"><div><h1 class="rep-title">Reporte Anual ${R.Y}</h1><div class="rep-sub">Resumen financiero · Steph Innovations S.A.</div></div><div class="rep-logo">STEPH<span>Innovations</span><div style="font-size:9px;font-weight:500;color:#999;margin-top:8px;letter-spacing:0">Generado el ${hoy}</div></div></div>`;
+  h+=`<div class="rep-kpis">${kpi('Ventas totales',f$(R.tV))}${kpi('Costos totales',f$(R.tC),'directos + estructura + planta')}${kpi('Resultado',f$(R.tMg),R.tMg>=0?'Ganancia':'Pérdida',sg(R.tMg))}${kpi('Margen bruto',fP(R.mgPct),'',sg(R.mgPct))}${kpi('Facturado',f$(R.facturado))}${kpi('Cobrado',f$(R.cobrado))}${kpi('Pendiente de cobro',f$(R.pendiente))}${kpi('Proyectos',R.rows.length)}</div>`;
+  // Proyectos
+  h+=`<div class="rep-sect">Resultado por proyecto</div><table class="rep-tbl"><thead><tr><th>Proyecto</th><th>Código</th><th>Estado</th><th class="r">Venta</th><th class="r">Costo</th><th class="r">Margen</th><th class="r">%</th></tr></thead><tbody>`;
+  h+=R.rows.map(r=>`<tr><td class="name">${r.nombre}</td><td>${r.codigo}</td><td>${EST[r.estado]||r.estado}</td><td class="r">${f$(r.venta)}</td><td class="r">${f$(r.costo)}</td><td class="r ${sg(r.margen)}">${f$(r.margen)}</td><td class="r ${sg(r.mgPct)}">${fP(r.mgPct)}</td></tr>`).join('');
+  h+=`<tr class="tot"><td colspan="3">TOTAL</td><td class="r">${f$(R.tV)}</td><td class="r">${f$(R.tC)}</td><td class="r ${sg(R.tMg)}">${f$(R.tMg)}</td><td class="r ${sg(R.mgPct)}">${fP(R.mgPct)}</td></tr></tbody></table>`;
+  // Mensual
+  if(R.meses.length){h+=`<div class="rep-sect">Evolución mensual</div><table class="rep-tbl"><thead><tr><th>Mes</th><th class="r">Ventas</th><th class="r">Costos</th><th class="r">Resultado</th><th class="r">Acumulado</th></tr></thead><tbody>`;
+  h+=R.meses.map(m=>`<tr><td class="name" style="text-transform:capitalize">${fMonth(m.mes)}</td><td class="r">${f$(m.v)}</td><td class="r">${f$(m.c)}</td><td class="r ${sg(m.res)}">${f$(m.res)}</td><td class="r ${sg(m.acc)}">${f$(m.acc)}</td></tr>`).join('');
+  h+=`</tbody></table>`;}
+  // Costos por categoría
+  if(R.catRows.length){const tot=R.catRows.reduce((s,x)=>s+x.v,0);h+=`<div class="rep-sect">Composición de costos</div><table class="rep-tbl"><thead><tr><th>Categoría</th><th class="r">Monto</th><th class="r">% del total</th></tr></thead><tbody>`;
+  h+=R.catRows.map(x=>`<tr><td class="name">${x.l}</td><td class="r">${f$(x.v)}</td><td class="r">${tot>0?fP(x.v/tot*100):'—'}</td></tr>`).join('');
+  h+=`<tr class="tot"><td>TOTAL COSTOS</td><td class="r">${f$(tot)}</td><td class="r">100%</td></tr></tbody></table>`;}
+  h+=`<div class="rep-foot"><div>Steph Innovations S.A. · Reporte interno</div><div>Panel de gestión · ${new Date().toLocaleString('es-AR')}</div></div>`;
+  document.getElementById('rep-doc').innerHTML=h;
+}
+async function exportReporteExcel(){
+  if(!REP||!window.ExcelJS){alert('No se pudo generar el Excel.');return;}
+  const R=REP,wb=new ExcelJS.Workbook();const $f='"$"#,##0';
+  const S=wb.addWorksheet('Resumen');
+  S.addRow(['Reporte Anual '+R.Y+' — Steph Innovations']);S.getRow(1).font={bold:true,size:14};S.addRow([]);
+  [['Ventas totales',R.tV],['Costos totales',R.tC],['Resultado',R.tMg],['Margen bruto %',R.mgPct/100],['Facturado',R.facturado],['Cobrado',R.cobrado],['Pendiente de cobro',R.pendiente],['Proyectos',R.rows.length]].forEach(([k,v])=>{const r=S.addRow([k,v]);r.getCell(1).font={bold:true};if(k==='Margen bruto %')r.getCell(2).numFmt='0.0%';else if(k!=='Proyectos')r.getCell(2).numFmt=$f;});
+  S.getColumn(1).width=22;S.getColumn(2).width=18;
+  const P=wb.addWorksheet('Proyectos');P.addRow(['Proyecto','Código','Estado','Venta','Costo','Margen','Margen %']);P.getRow(1).font={bold:true};
+  R.rows.forEach(r=>{const row=P.addRow([r.nombre,r.codigo,EST[r.estado]||r.estado,r.venta,r.costo,r.margen,r.mgPct/100]);[4,5,6].forEach(c=>row.getCell(c).numFmt=$f);row.getCell(7).numFmt='0.0%';});
+  const tot=P.addRow(['TOTAL','','',R.tV,R.tC,R.tMg,R.mgPct/100]);tot.font={bold:true};[4,5,6].forEach(c=>tot.getCell(c).numFmt=$f);tot.getCell(7).numFmt='0.0%';
+  [26,12,13,16,16,16,10].forEach((w,i)=>P.getColumn(i+1).width=w);
+  const M=wb.addWorksheet('Mensual');M.addRow(['Mes','Ventas','Costos','Resultado','Acumulado']);M.getRow(1).font={bold:true};
+  R.meses.forEach(m=>{const row=M.addRow([m.mes,m.v,m.c,m.res,m.acc]);[2,3,4,5].forEach(c=>row.getCell(c).numFmt=$f);});
+  [12,16,16,16,16].forEach((w,i)=>M.getColumn(i+1).width=w);
+  const C=wb.addWorksheet('Costos');C.addRow(['Categoría','Monto']);C.getRow(1).font={bold:true};
+  R.catRows.forEach(x=>{const row=C.addRow([x.l,x.v]);row.getCell(2).numFmt=$f;});
+  C.getColumn(1).width=24;C.getColumn(2).width=18;
+  const buf=await wb.xlsx.writeBuffer();const blob=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=Object.assign(document.createElement('a'),{href:URL.createObjectURL(blob),download:'Reporte_Anual_'+R.Y+'_Steph.xlsx'});document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.getElementById('rep-modal');if(m&&m.style.display==='block')closeReporte();}});
+
+/* ===== LECTOR DE FACTURAS (arrastrar factura → carga datos) ===== */
+const FAC_CATS=['materiales','mano_obra','equipos','subcontratos','otros'];
+function facSetup(){
+  const d=document.getElementById('fac-drop');if(!d||d._init)return;d._init=true;
+  ['dragenter','dragover'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();d.classList.add('over');}));
+  ['dragleave','dragend'].forEach(ev=>d.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();d.classList.remove('over');}));
+  d.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();d.classList.remove('over');const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)leerFactura(f);});
+}
+function _facMsg(html,ms){const t=document.getElementById('fac-drop-txt');if(!t)return;t.innerHTML=html;if(ms)setTimeout(()=>{t.innerHTML='<i class="ti ti-file-upload" aria-hidden="true"></i> Arrastrá la factura (PDF o foto) para cargar los datos solos · o hacé clic para elegir';},ms);}
+function _toBase64(blob){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(blob);});}
+function _downscale(file){return new Promise(res=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{let w=img.width,h=img.height;const max=1600;if(w>max||h>max){const s=max/Math.max(w,h);w=Math.round(w*s);h=Math.round(h*s);}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);c.toBlob(b=>{URL.revokeObjectURL(url);res(b?{blob:b,mime:'image/jpeg'}:{blob:file,mime:file.type});},'image/jpeg',0.85);};img.onerror=()=>{URL.revokeObjectURL(url);res({blob:file,mime:file.type});};img.src=url;});}
+async function leerFactura(file){
+  const d=document.getElementById('fac-drop');
+  try{
+    if(file.size>4.3*1024*1024){_facMsg('⚠ El archivo es muy grande (máx ~4 MB). Sacale una foto más liviana o comprimí el PDF.',7000);return;}
+    d&&d.classList.add('busy');
+    _facMsg('<i class="ti ti-loader spin" aria-hidden="true"></i> Leyendo la factura…');
+    let blob=file,mime=file.type||'application/octet-stream';
+    if(mime.startsWith('image/')){const r=await _downscale(file);blob=r.blob;mime=r.mime;}
+    const data=await _toBase64(blob);
+    const resp=await fetch('/api/leer-factura',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mimeType:mime,data})});
+    const raw=await resp.text();let j={};try{j=JSON.parse(raw);}catch(e){}
+    if(resp.status===404||/<!doctype|<html/i.test(raw)){_facMsg('El lector de facturas todavía no está activado en el servidor. Podés cargar el costo a mano.',7000);return;}
+    if(!resp.ok){_facMsg('No se pudo leer la factura: '+(j.error||('error '+resp.status))+'. Cargala a mano.',8000);return;}
+    let campos=0;const esUSD=(j.moneda==='USD');
+    if(j.fecha&&/^\d{4}-\d{2}-\d{2}$/.test(j.fecha)){document.getElementById('c-f').value=j.fecha;campos++;}
+    if(j.descripcion){document.getElementById('c-d').value=String(j.descripcion).slice(0,60);campos++;}
+    const mon=document.getElementById('c-mon');if(mon)mon.value=esUSD?'USD':'ARS';
+    if(j.total!=null&&!isNaN(Number(j.total))&&Number(j.total)>0){document.getElementById('c-m').value=Math.round(Number(j.total)*100)/100;campos++;}
+    if(j.categoria&&FAC_CATS.includes(j.categoria))document.getElementById('c-cat').value=j.categoria;
+    const nota=[j.numero?('FAC '+j.numero):'',j.proveedor||''].filter(Boolean).join(' - ');
+    if(nota){document.getElementById('c-n').value=nota;campos++;}
+    try{cMonUI('c');}catch(e){}
+    if(!campos){_facMsg('No pude sacar datos claros de esta factura. Cargala a mano.',7000);return;}
+    const usd=esUSD?' <span style="color:var(--warn2)">· ⚠ Está en USD: ingresá la cotización del día</span>':'';
+    _facMsg('<span style="color:var(--ok2)"><i class="ti ti-check" aria-hidden="true"></i> Datos cargados</span> — revisá y tocá <strong>Registrar</strong>.'+usd,9000);
+  }catch(e){_facMsg('Error leyendo el archivo: '+(e.message||e)+'. Cargalo a mano.',7000);}
+  finally{d&&d.classList.remove('busy');}
+}
 function drawVCH(){const p=P();if(!p||!window.Chart)return;Object.values(VCH).forEach(c=>{try{c.destroy();}catch(e){}});VCH={};const gc='rgba(255,255,255,0.07)',tc='#9a9a9a',fs=p.facturas||[];const c1=document.getElementById('vch1'),c2=document.getElementById('vch2');if(c1){const by={};fs.forEach(f=>{const m=(f.fecha||'').slice(0,7)||'Sin fecha';by[m]=by[m]||{c:0,p:0};by[m][f.estado==='cobrada'?'c':'p']+=fARS(f);});const ms=Object.keys(by).sort();VCH.v1=new Chart(c1.getContext('2d'),{type:'bar',data:{labels:ms.length?ms.map(fMonth):[''],datasets:[{label:'Cobrada',data:ms.map(m=>Math.round(by[m].c)),backgroundColor:'#3d8a5e',borderRadius:1,stack:'s'},{label:'Pendiente / emitida',data:ms.map(m=>Math.round(by[m].p)),backgroundColor:'#8a6e3e',borderRadius:1,stack:'s'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:tc,font:{size:10},boxWidth:8}},tooltip:{callbacks:{label:ttMoney}}},scales:{y:{stacked:true,beginAtZero:true,ticks:{color:tc,font:{size:10},callback:v=>fK(v)},grid:{color:gc}},x:{stacked:true,ticks:{color:tc,font:{size:10}},grid:{display:false}}}}});}if(c2){const EC={pendiente:'#c8883a',emitida:'#5a8ab8',cobrada:'#5aad7a'};const by={};fs.forEach(f=>{by[f.estado]=(by[f.estado]||0)+fARS(f);});const nz=Object.entries(by).filter(([,v])=>v>0);document.getElementById('vdl').innerHTML=nz.map(([k,v])=>`<div class="dli"><div class="dld" style="background:${EC[k]||'#888'}"></div>${FE[k]?FE[k][0]:k} <strong style="color:var(--t1);margin-left:2px">${f$(v)}</strong></div>`).join('');VCH.v2=new Chart(c2.getContext('2d'),{type:'doughnut',data:{labels:nz.map(([k])=>FE[k]?FE[k][0]:k),datasets:[{data:nz.map(([,v])=>v),backgroundColor:nz.map(([k])=>EC[k]||'#888'),borderWidth:0,hoverOffset:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ttMoney}}}}});}}
 function rRent(){const pv=pV(),totC=tTot(),mg=pv-totC,mgPct=pv>0?mg/pv*100:0,mkP=totC>0?(pv-totC)/totC*100:0;const estPct=totC>0?tE()/totC*100:0;const avR=Number(P()?.avreal||0),mgG=(pv*avR/100)-totC;const kc=(v,g)=>v===null?'var(--t2)':`${v>=g?'var(--ok2)':'var(--err2)'}`;document.getElementById('rent').innerHTML=`<div class="krow"><span class="klbl">Margen bruto (sobre venta)</span><span class="kval" style="color:${kc(mgPct,15)}">${fP(mgPct)}</span></div><div class="krow"><span class="klbl">Markup (sobre costo)</span><span class="kval" style="color:${kc(mkP,20)}">${fP(mkP)}</span></div><div class="krow"><span class="klbl">Resultado bruto</span><span class="kval" style="color:${kc(mg,0)}">${f$(mg)}</span></div><div class="krow"><span class="klbl">% estructura sobre total</span><span class="kval">${fP(estPct)}</span></div><div class="krow"><span class="klbl">Margen s/avance real (${avR}%)</span><span class="kval" style="color:${kc(mgG,0)}">${f$(mgG)}</span></div><div class="krow"><span class="klbl">Cobrado / precio venta</span><span class="kval">${pv>0?fP(tFact()/pv*100):'—'}</span></div>`;}
 
-function addC(){const p=P();if(!p)return;const f=document.getElementById('c-f').value,d=document.getElementById('c-d').value,m=document.getElementById('c-m').value;if(!f||!d||!m){alert('Completá fecha, descripción y monto.');return;}p.costos=p.costos||[];p.costos.push({id:uid(),fecha:f,desc:d,cat:document.getElementById('c-cat').value,monto:Number(m),resp:document.getElementById('c-r').value,notas:document.getElementById('c-n').value});ss();rC();['c-d','c-m','c-r','c-n'].forEach(id=>document.getElementById(id).value='');}
-function rC(){const p=P();if(!p)return;const fil=document.getElementById('c-fil').value;const data=fil?(p.costos||[]).filter(c=>c.cat===fil):(p.costos||[]);const b=document.getElementById('c-body');if(!data.length){b.innerHTML=empty();document.getElementById('c-tot').textContent='$0';document.getElementById('c-cats').innerHTML='';drawCCH();return;}b.innerHTML=data.slice().sort((a,b)=>b.fecha>a.fecha?1:-1).map(c=>`<tr class="crow" onclick="showCostDetail('${c.id}')" title="Ver detalle"><td style="color:var(--t2)">${c.fecha||'—'}</td><td class="desc">${c.desc}${c.notas?`<br><span style="font-size:10px;color:var(--t3)">${c.notas}</span>`:''}</td><td><span class="tg ${CT[c.cat]||'tg-a'}">${CL[c.cat]||c.cat}</span></td><td style="font-weight:500">${f$(c.monto)}</td><td style="color:var(--t2)">${c.resp||'—'}</td><td>${db(`event.stopPropagation();delC('${c.id}')`)}</td></tr>`).join('');document.getElementById('c-tot').textContent=f$(data.reduce((s,c)=>s+Number(c.monto),0));const bc={};data.forEach(c=>{bc[c.cat]=(bc[c.cat]||0)+Number(c.monto);});document.getElementById('c-cats').innerHTML=Object.entries(bc).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--t2)"><span class="tg ${CT[k]||'tg-a'}" style="font-size:9px">${CL[k]||k}</span>${f$(v)}</span>`).join('');drawCCH();}
+// Costos en USD: "monto" siempre queda en ARS (para totales/gráficos); si es USD se guarda además montoUSD y cotiz.
+const fUSD=v=>'US$ '+(Number(v)||0).toLocaleString('es-AR',{maximumFractionDigits:2});
+function cMonUI(px){const u=document.getElementById(px+'-mon').value==='USD';const w=document.getElementById(px+'-cotw');if(px==='cd')w.style.display=u?'grid':'none';else w.style.visibility=u?'visible':'hidden';document.getElementById(px+'-ml').textContent=u?'Monto (US$)':'Monto ($)';const m=Number(document.getElementById(px+'-m').value)||0,ct=Number(document.getElementById(px+'-cot').value)||0;const ars=u?m*ct:m;document.getElementById(px+'-eq').textContent=u?(ct>0?'≈ '+f$(ars):'Falta cotización'):'';if(px==='cd')document.getElementById('cd-amount').textContent=u?fUSD(m)+(ct>0?' · '+f$(ars):''):f$(m);}
+function cReadMon(px){const moneda=document.getElementById(px+'-mon').value,m=Number(document.getElementById(px+'-m').value)||0,cot=Number(document.getElementById(px+'-cot').value)||0;if(moneda==='USD'&&cot<=0){alert('Ingresá la cotización del dólar.');return null;}return moneda==='USD'?{moneda:'USD',montoUSD:m,cotiz:cot,monto:Math.round(m*cot*100)/100}:{moneda:'ARS',montoUSD:0,cotiz:0,monto:m};}
+function addC(){const p=P();if(!p)return;const f=document.getElementById('c-f').value,d=document.getElementById('c-d').value,m=document.getElementById('c-m').value;if(!f||!d||!m){alert('Completá fecha, descripción y monto.');return;}const mon=cReadMon('c');if(!mon)return;p.costos=p.costos||[];p.costos.push({id:uid(),fecha:f,desc:d,cat:document.getElementById('c-cat').value,...mon,resp:document.getElementById('c-r').value,notas:document.getElementById('c-n').value});ss();rC();['c-d','c-m','c-r','c-n'].forEach(id=>document.getElementById(id).value='');cMonUI('c');}
+function rC(){const p=P();if(!p)return;const fil=document.getElementById('c-fil').value;const data=fil?(p.costos||[]).filter(c=>c.cat===fil):(p.costos||[]);const b=document.getElementById('c-body');if(!data.length){b.innerHTML=empty();document.getElementById('c-tot').textContent='$0';document.getElementById('c-cats').innerHTML='';drawCCH();return;}b.innerHTML=data.slice().sort((a,b)=>b.fecha>a.fecha?1:-1).map(c=>`<tr class="crow" onclick="showCostDetail('${c.id}')" title="Ver detalle"><td style="color:var(--t2)">${c.fecha||'—'}</td><td class="desc">${c.desc}${c.notas?`<br><span style="font-size:10px;color:var(--t3)">${c.notas}</span>`:''}</td><td><span class="tg ${CT[c.cat]||'tg-a'}">${CL[c.cat]||c.cat}</span></td><td style="font-weight:500">${f$(c.monto)}${c.moneda==='USD'?`<br><span style="font-size:10px;color:var(--t3);font-weight:400">${fUSD(c.montoUSD)} @ ${(Number(c.cotiz)||0).toLocaleString('es-AR')}</span>`:''}</td><td style="color:var(--t2)">${c.resp||'—'}</td><td>${db(`event.stopPropagation();delC('${c.id}')`)}</td></tr>`).join('');document.getElementById('c-tot').textContent=f$(data.reduce((s,c)=>s+Number(c.monto),0));const bc={};data.forEach(c=>{bc[c.cat]=(bc[c.cat]||0)+Number(c.monto);});document.getElementById('c-cats').innerHTML=Object.entries(bc).map(([k,v])=>`<span style="display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--t2)"><span class="tg ${CT[k]||'tg-a'}" style="font-size:9px">${CL[k]||k}</span>${f$(v)}</span>`).join('');drawCCH();}
 let CCH={};
 function drawCCH(){const p=P();if(!p||!window.Chart)return;Object.values(CCH).forEach(c=>{try{c.destroy();}catch(e){}});CCH={};const gc='rgba(255,255,255,0.07)',tc='#9a9a9a',cs=p.costos||[];const CCOL={materiales:'#5a8ab8',mano_obra:'#5aad7a',equipos:'#8878cc',subcontratos:'#c87844',otros:'#c8883a'};const c1=document.getElementById('cch1'),c2=document.getElementById('cch2');if(c1){const by={};cs.forEach(c=>{by[c.cat]=(by[c.cat]||0)+Number(c.monto);});const nz=Object.entries(by).filter(([,v])=>v>0);document.getElementById('cdl').innerHTML=nz.map(([k,v])=>`<div class="dli"><div class="dld" style="background:${CCOL[k]||'#888'}"></div>${CL[k]||k} <strong style="color:var(--t1);margin-left:2px">${f$(v)}</strong></div>`).join('');CCH.c1=new Chart(c1.getContext('2d'),{type:'doughnut',data:{labels:nz.map(([k])=>CL[k]||k),datasets:[{data:nz.map(([,v])=>v),backgroundColor:nz.map(([k])=>CCOL[k]||'#888'),borderWidth:0,hoverOffset:3}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ttMoney}}}}});}if(c2){const by={};cs.forEach(c=>{const m=(c.fecha||'').slice(0,7)||'Sin fecha';by[m]=(by[m]||0)+Number(c.monto);});const ms=Object.keys(by).sort();CCH.c2=new Chart(c2.getContext('2d'),{type:'bar',data:{labels:ms.length?ms.map(fMonth):[''],datasets:[{data:ms.map(m=>Math.round(by[m])),backgroundColor:'#3a6a9a',borderRadius:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ttMoney}}},scales:{y:{beginAtZero:true,ticks:{color:tc,font:{size:10},callback:v=>fK(v)},grid:{color:gc}},x:{ticks:{color:tc,font:{size:10}},grid:{display:false}}}}});}}
 function delC(id){const p=P();if(!p)return;p.costos=(p.costos||[]).filter(c=>c.id!==id);ss();rC();}
 let CDID=null;
-function showCostDetail(id){const p=P();if(!p)return;const c=(p.costos||[]).find(x=>x.id===id);if(!c)return;CDID=id;document.getElementById('cd-f').value=c.fecha||'';document.getElementById('cd-d').value=c.desc||'';document.getElementById('cd-cat').value=c.cat||'materiales';document.getElementById('cd-m').value=(c.monto??'');document.getElementById('cd-r').value=c.resp||'';document.getElementById('cd-n').value=c.notas||'';document.getElementById('cd-amount').textContent=f$(c.monto);document.getElementById('cd-modal').style.display='flex';}
+function showCostDetail(id){const p=P();if(!p)return;const c=(p.costos||[]).find(x=>x.id===id);if(!c)return;CDID=id;document.getElementById('cd-f').value=c.fecha||'';document.getElementById('cd-d').value=c.desc||'';document.getElementById('cd-cat').value=c.cat||'materiales';const isU=c.moneda==='USD';document.getElementById('cd-mon').value=isU?'USD':'ARS';document.getElementById('cd-m').value=isU?(c.montoUSD??''):(c.monto??'');document.getElementById('cd-cot').value=isU?(c.cotiz||''):'';document.getElementById('cd-r').value=c.resp||'';document.getElementById('cd-n').value=c.notas||'';cMonUI('cd');document.getElementById('cd-modal').style.display='flex';}
 function closeCostDetail(){document.getElementById('cd-modal').style.display='none';CDID=null;}
-function saveCostDetail(){const p=P();if(!p||!CDID)return;const c=(p.costos||[]).find(x=>x.id===CDID);if(!c)return;const m=document.getElementById('cd-m').value;if(!document.getElementById('cd-d').value.trim()||m===''){alert('Completá descripción y monto.');return;}c.fecha=document.getElementById('cd-f').value;c.desc=document.getElementById('cd-d').value.trim();c.cat=document.getElementById('cd-cat').value;c.monto=Number(m)||0;c.resp=document.getElementById('cd-r').value.trim();c.notas=document.getElementById('cd-n').value.trim();ss();rC();try{rDash();}catch(e){}closeCostDetail();}
+function saveCostDetail(){const p=P();if(!p||!CDID)return;const c=(p.costos||[]).find(x=>x.id===CDID);if(!c)return;const m=document.getElementById('cd-m').value;if(!document.getElementById('cd-d').value.trim()||m===''){alert('Completá descripción y monto.');return;}if(document.getElementById('cd-mon').value==='USD'&&!(Number(document.getElementById('cd-cot').value)>0)){alert('Ingresá la cotización del dólar.');return;}c.fecha=document.getElementById('cd-f').value;c.desc=document.getElementById('cd-d').value.trim();c.cat=document.getElementById('cd-cat').value;const mon=cReadMon('cd');if(!mon)return;Object.assign(c,mon);c.resp=document.getElementById('cd-r').value.trim();c.notas=document.getElementById('cd-n').value.trim();ss();rC();try{rDash();}catch(e){}closeCostDetail();}
 function delCostDetail(){if(!CDID)return;if(!confirm('¿Borrar este costo? Esta acción no se puede deshacer.'))return;delC(CDID);try{rDash();}catch(e){}closeCostDetail();}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.getElementById('cd-modal');if(m&&m.style.display==='flex')closeCostDetail();}});
 
@@ -903,7 +1079,7 @@ async function exportP(){
   C.addRow(['COSTOS DIRECTOS']).getCell(1).font={bold:true,size:12};
   header(C.addRow(['Fecha','Descripción','Categoría','Monto','Responsable','Notas']));
   let c1=C.rowCount+1;
-  (p.costos||[]).forEach(x=>{const row=C.addRow([x.fecha||'',x.desc||'',x.cat||'',Number(x.monto)||0,x.resp||'',x.notas||'']);row.getCell(4).numFmt=$f;});
+  (p.costos||[]).forEach(x=>{const nt=(x.moneda==='USD'?`US$ ${(Number(x.montoUSD)||0).toLocaleString('es-AR')} @ ${(Number(x.cotiz)||0).toLocaleString('es-AR')}`+(x.notas?' · ':''):'')+(x.notas||'');const row=C.addRow([x.fecha||'',x.desc||'',x.cat||'',Number(x.monto)||0,x.resp||'',nt]);row.getCell(4).numFmt=$f;});
   zebra(C,c1,C.rowCount);totalRow(C,['','TOTAL','',costDir,'',''],[4]);
   C.addRow([]);C.addRow([]);
   C.addRow(['ESTRUCTURA']).getCell(1).font={bold:true,size:12};
@@ -926,6 +1102,7 @@ async function exportP(){
 /* =================== FIN PRODUCCIÓN · COVER ENGINE =================== */
 
 ['c-f','e-f','f-f'].forEach(id=>{try{document.getElementById(id).valueAsDate=new Date();}catch(e){}});
+try{facSetup();}catch(e){}
 // El login de Firebase llama a ls() automáticamente al detectar la sesión
 </script>
 </body>
