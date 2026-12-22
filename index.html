@@ -630,7 +630,7 @@ const esc=v=>String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const diaL=v=>{if(!v)return'';if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;const d=v instanceof Date?v:new Date(v);return isNaN(d)?'':String(d.getFullYear()).padStart(4,'0')+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');};
 const hoyL=()=>diaL(new Date());
 const fP=v=>(Number(v)||0).toFixed(1).replace('.',',')+'%';
-const fH=v=>{const h=Math.floor(Number(v)||0),m=Math.round(((Number(v)||0)-h)*60);return h+'h'+(m?' '+m+'m':'');};
+const fH=v=>{const t=Math.round((Number(v)||0)*60),h=Math.floor(t/60),m=t%60;return h+'h'+(m?' '+m+'m':'');};
 const fK=v=>{v=Number(v)||0;const a=Math.abs(v);if(a>=1e9)return '$'+(v/1e9).toFixed(a>=1e10?0:1).replace('.0','')+'MM';if(a>=1e6)return '$'+(v/1e6).toFixed(a>=1e7?0:1).replace('.0','')+'M';if(a>=1e3)return '$'+Math.round(v/1e3)+'k';return '$'+Math.round(v);};
 function ttMoney(c){const hz=((c.dataset&&c.dataset.indexAxis)||c.chart.options.indexAxis)==='y';const v=(c.parsed&&typeof c.parsed==='object')?(hz?c.parsed.x:c.parsed.y):c.parsed;return (c.dataset&&c.dataset.label?c.dataset.label+': ':' ')+f$(v);}
 const _MM=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -685,7 +685,11 @@ function fabLoad(force){
   }).catch(err=>{FAB.err=(err&&err.message)||'Error de conexión';}).then(()=>{FAB.loading=null;return FAB;});
   return FAB.loading;
 }
-function fabAlmuerzo(regs){const seen={};(regs||[]).forEach(r=>{if(r.etapa_id==='__manual__'||r.etapa_id==='__almuerzo__'||r.manual)return;const d=String(r.end_ts||r.start_ts||'').slice(0,10);if(d)seen[r.operario_id+'|'+d]=d;});const byOp={},byDay={};let tot=0;Object.entries(seen).forEach(([k,d])=>{const op=k.split('|')[0];byOp[op]=(byOp[op]||0)+1;byDay[d]=(byDay[d]||0)+1;tot++;});return{byOp,byDay,tot};}
+// Almuerzo pago: 1 h por operario y por día. Si trabajó en varios proyectos ese día, la hora se reparte según las horas de cada uno.
+let _almT={src:null,m:{}};
+function almTotales(){if(_almT.src!==FAB.registros)_almT={src:FAB.registros,m:almSumar(FAB.registros)};return _almT.m;}
+function almSumar(regs){const m={};(regs||[]).forEach(r=>{if(r.manual||r.etapa_id==='__manual__'||r.etapa_id==='__almuerzo__')return;const d=String(r.end_ts||r.start_ts||'').slice(0,10);if(!d)return;const k=r.operario_id+'|'+d,o=m[k]=m[k]||{d,op:r.operario_id,h:0,n:0};o.h+=Math.max(0,Number(r.horas)||0);o.n++;});return m;}
+function fabAlmuerzo(regs){const T=almTotales(),byOp={},byDay={};let tot=0;Object.entries(almSumar(regs)).forEach(([k,o])=>{const t=T[k]||o,p=Math.min(1,t.h>0?o.h/t.h:o.n/t.n);byOp[o.op]=(byOp[o.op]||0)+p;byDay[o.d]=(byDay[o.d]||0)+p;tot+=p;});return{byOp,byDay,tot};}
 const fabHoras=p=>{if(!p)return 0;const reg=p.fabProyectoId?FAB.registros.filter(r=>String(r.proyecto_id)===String(p.fabProyectoId)):[];const fab=reg.reduce((s,r)=>s+(Number(r.horas)||0),0);const alm=fabAlmuerzo(reg).tot;const man=(p.tiemposManual||[]).reduce((s,m)=>s+(Number(m.horas)||0),0);return fab+alm+man;};
 const fabCost=p=>fabHoras(p)*(Number(DB.fabTarifa)||0);
 let FCH={};
@@ -1045,7 +1049,7 @@ function renderReporte(){
   if(R.meses.length){h+=`<div class="rep-sect">Evolución mensual</div>${repSvg(R.meses)}<table class="rep-tbl"><thead><tr><th>Mes</th><th class="r">Ventas</th><th class="r">Costos y estr.</th><th class="r">Mano de obra</th><th class="r">Resultado</th><th class="r">Acumulado</th></tr></thead><tbody>`;
   h+=R.meses.map(m=>`<tr><td class="name">${fMonth(m.mes)}</td><td class="r">${f$(m.v)}</td><td class="r">${f$(m.dir)}</td><td class="r">${f$(m.mo)}</td><td class="r ${sg(m.res)}">${f$(m.res)}</td><td class="r ${sg(m.acc)}">${f$(m.acc)}</td></tr>`).join('')+`</tbody></table>`;}
   if(R.catRows.length)h+=`<div class="rep-sect">Composición de costos</div><table class="rep-tbl"><thead><tr><th>Categoría</th><th class="r">Monto</th><th class="r">% del total</th></tr></thead><tbody>${R.catRows.map(x=>`<tr><td class="name">${esc(x.l)}</td><td class="r">${f$(x.v)}</td><td class="r">${fP(x.v/R.tC*100)}</td></tr>`).join('')}<tr class="tot"><td>TOTAL</td><td class="r">${f$(R.tC)}</td><td class="r">100%</td></tr></tbody></table>`;
-  h+=`<div class="rep-foot"><div>Steph Innovations S.A. · Reporte interno</div><div>Mano de obra: horas de planta × ${f$(DB.fabTarifa)}/h</div></div>`;
+  h+=`<div class="rep-foot"><div>Steph Innovations S.A. · Reporte interno</div><div>Mano de obra: horas de planta (con 1 h de almuerzo por operario y día) × ${f$(DB.fabTarifa)}/h</div></div>`;
   document.getElementById('rep-doc').innerHTML=h;
 }
 async function exportReporteExcel(){
